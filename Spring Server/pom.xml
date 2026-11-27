@@ -10,7 +10,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.1.3</version>
         <relativePath/>
     </parent>
 
@@ -18,6 +18,11 @@
     <artifactId>mvproject</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
+
+
+    <!-- ============================================================= -->
+    <!-- Properties -->
+    <!-- ============================================================= -->
 
     <properties>
 
@@ -28,20 +33,88 @@
         <kotlin.version>2.4.21</kotlin.version>
 
         <!--
-            Security overrides over Spring Boot managed versions.
-            These move the vulnerable transitive dependencies
-            to newer patched versions.
+            Spring Boot 4.1.3 manages the compatible dependency ecosystem.
+
+            Most security-sensitive transitive dependencies are intentionally
+            left under Spring Boot dependency management.
+
+            Explicit overrides are used only when the Spring Boot managed
+            version still falls inside a currently affected version range.
         -->
-        <tomcat.version>11.0.26</tomcat.version>
-        <jackson-bom.version>3.1.7</jackson-bom.version>
-        <logback.version>1.6.5</logback.version>
-        <mongodb.version>5.13.0</mongodb.version>
+
+        <!--
+            Apache Tomcat security override.
+
+            Spring Boot 4.1.3 currently manages Tomcat 11.0.27.
+
+            Several vulnerabilities published in November 2026 affect
+            Tomcat through 11.0.27.
+
+            Tomcat 11.0.29 contains the fixes for those vulnerabilities.
+        -->
+        <tomcat.version>11.0.29</tomcat.version>
+
+        <!--
+            MongoDB Java Driver security override.
+
+            CVE-2026-129931 and CVE-2026-129933 affect versions
+            before 5.15.0.
+
+            Keeping mongodb-driver-sync, mongodb-driver-core and BSON
+            on the same version line avoids driver component mismatch.
+        -->
+        <mongodb.version>5.15.0</mongodb.version>
+
+        <!--
+            ASM 9.11 introduced multiple security hardening fixes.
+
+            The ASM BOM below keeps all ASM modules on the same
+            patched version.
+        -->
+        <asm.version>9.11.1</asm.version>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
     </properties>
 
+
+    <!-- ============================================================= -->
+    <!-- Dependency Management -->
+    <!-- ============================================================= -->
+
+    <dependencyManagement>
+
+        <dependencies>
+
+            <!--
+                Keep all ASM modules on the same patched release.
+
+                This covers transitive modules such as:
+                - asm
+                - asm-tree
+                - asm-analysis
+                - asm-commons
+                - asm-util
+            -->
+            <dependency>
+                <groupId>org.ow2.asm</groupId>
+                <artifactId>asm-bom</artifactId>
+                <version>${asm.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+        </dependencies>
+
+    </dependencyManagement>
+
+
+    <!-- ============================================================= -->
+    <!-- Dependencies -->
+    <!-- ============================================================= -->
+
     <dependencies>
+
 
         <!-- ========================================================= -->
         <!-- Spring -->
@@ -72,13 +145,15 @@
 
         <!--
             Version is controlled by:
-            <mongodb.version>5.13.0</mongodb.version>
 
-            This keeps:
+            <mongodb.version>5.15.0</mongodb.version>
+
+            This keeps the MongoDB Java Driver components on the
+            same version line, including:
+
             mongodb-driver-sync
             mongodb-driver-core
             bson
-            on the same version line.
         -->
         <dependency>
             <groupId>org.mongodb</groupId>
@@ -110,10 +185,12 @@
         </dependency>
 
         <!--
-            Jackson itself comes transitively from Spring Boot.
+            Jackson is provided transitively by Spring Boot.
 
-            Its version is controlled through:
-            <jackson-bom.version>3.1.7</jackson-bom.version>
+            Spring Boot 4.1.3 manages patched Jackson versions,
+            including tools.jackson.core:jackson-databind 3.1.8.
+
+            No manual Jackson override is required.
         -->
 
 
@@ -209,6 +286,7 @@
         <!-- ========================================================= -->
         <!-- Testing -->
         <!-- ========================================================= -->
+
         <!-- Spring Boot 4 REST client infrastructure -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -221,8 +299,10 @@
             <artifactId>spring-boot-resttestclient</artifactId>
             <scope>test</scope>
         </dependency>
+
         <!--
             Includes:
+
             JUnit Jupiter
             Mockito
             Spring Test
@@ -277,6 +357,7 @@
     <build>
 
         <plugins>
+
 
             <!-- ===================================================== -->
             <!-- Spring Boot -->
